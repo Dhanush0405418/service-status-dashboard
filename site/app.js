@@ -1,6 +1,6 @@
 const services = [
   { name: "Employee Portal", status: "Operational", update: "Sign-in and navigation are working normally." },
-  { name: "Payments API", status: "Degraded", update: "Payment confirmations may take longer than usual." },
+  { name: "Payments API", status: "Operational", update: "Payment confirmations are back to normal." },
   { name: "Notification Service", status: "Outage", update: "Email notifications are temporarily unavailable." }
 ];
 
@@ -26,7 +26,7 @@ function renderList() {
 
 document.getElementById("filter").addEventListener("change", renderList);
 
-document.getElementById("incident-form").addEventListener("submit", function (e) {
+document.querySelector("form").addEventListener("submit", function (e) {
   e.preventDefault();
   const service = document.getElementById("service").value;
   const summary = document.getElementById("summary").value.trim();
