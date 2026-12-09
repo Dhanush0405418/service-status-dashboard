@@ -1,0 +1,70 @@
+name: Deploy Dashboard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_DIR: site
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required files exist and are not empty
+        run: |
+          for f in index.html styles.css app.js; do
+            if [ ! -s "$SITE_DIR/$f" ]; then
+              echo "::error::Missing or empty file: $SITE_DIR/$f"
+              exit 1
+            fi
+          done
+          echo "All required files found."
+
+      - name: Check heading text
+        run: |
+          if ! grep -q "Service Status Dashboard" "$SITE_DIR/index.html"; then
+            echo "::error::Heading text 'Service Status Dashboard' not found in index.html"
+            exit 1
+          fi
+
+      - name: Check form ID incident-form
+        run: |
+          if ! grep -q 'id="incident-form"' "$SITE_DIR/index.html"; then
+            echo "::error::Form with ID 'incident-form' not found in index.html"
+            exit 1
+          fi
+
+      - name: Check JavaScript syntax
+        run: node --check "$SITE_DIR/app.js"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE_DIR }}
+
+  deploy:
+    needs: validate-and-package
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
